@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.view.MotionEvent
 import android.view.View
+import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -19,8 +20,13 @@ import kotlin.math.abs
 class MainActivity : Activity() {
 
     private lateinit var photoView: ImageView
+    private lateinit var deleteLabel: TextView
+    private lateinit var keepLabel: TextView
+    private lateinit var trashAllBtn: Button
     private lateinit var emptyText: TextView
+
     private val imageUris = mutableListOf<Uri>()
+    private val pendingTrashUris = mutableListOf<Uri>()
     private var currentIndex = 0
     private var startX = 0f
 
@@ -32,7 +38,14 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
 
         photoView = findViewById(R.id.photoView)
+        deleteLabel = findViewById(R.id.deleteLabel)
+        keepLabel = findViewById(R.id.keepLabel)
+        trashAllBtn = findViewById(R.id.trashAllBtn)
         emptyText = findViewById(R.id.emptyText)
+
+        trashAllBtn.setOnClickListener {
+            sendBatchToTrash()
+        }
 
         setupSwipe()
         checkPermissionAndLoad()
@@ -70,8 +83,7 @@ class MainActivity : Activity() {
             val idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
-                val uri = ContentUris.withAppendedId(collection, id)
-                imageUris.add(uri)
+                imageUris.add(ContentUris.withAppendedId(collection, id))
             }
         }
         currentIndex = 0
@@ -79,6 +91,9 @@ class MainActivity : Activity() {
     }
 
     private fun showCurrentImage() {
+        deleteLabel.alpha = 0f
+        keepLabel.alpha = 0f
+
         if (currentIndex >= imageUris.size) {
             photoView.visibility = View.GONE
             emptyText.visibility = View.VISIBLE
@@ -89,6 +104,15 @@ class MainActivity : Activity() {
         photoView.translationX = 0f
         photoView.rotation = 0f
         photoView.setImageURI(imageUris[currentIndex])
+    }
+
+    private fun updateTrashButton() {
+        if (pendingTrashUris.isEmpty()) {
+            trashAllBtn.visibility = View.GONE
+        } else {
+            trashAllBtn.visibility = View.VISIBLE
+            trashAllBtn.text = "Move ${pendingTrashUris.size} to Trash"
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -103,22 +127,32 @@ class MainActivity : Activity() {
                     val dx = event.rawX - startX
                     view.translationX = dx
                     view.rotation = dx / 30f
+
+                    val alpha = (abs(dx) / 250f).coerceIn(0f, 1f)
+                    if (dx > 0) {
+                        deleteLabel.alpha = alpha
+                        keepLabel.alpha = 0f
+                    } else {
+                        keepLabel.alpha = alpha
+                        deleteLabel.alpha = 0f
+                    }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
                     val dx = event.rawX - startX
                     if (abs(dx) > 250) {
                         if (dx > 0) {
-                            // Swipe RIGHT -> Move to Recycle Bin
-                            trashCurrentImage()
-                        } else {
-                            // Swipe LEFT -> Keep
-                            currentIndex++
-                            showCurrentImage()
+                            // Swipe RIGHT -> Queue for Recycle Bin
+                            pendingTrashUris.add(imageUris[currentIndex])
+                            updateTrashButton()
                         }
+                        currentIndex++
+                        showCurrentImage()
                     } else {
-                        // Snap back
+                        // Snap back and hide labels
                         view.animate().translationX(0f).rotation(0f).setDuration(150).start()
+                        deleteLabel.animate().alpha(0f).setDuration(150).start()
+                        keepLabel.animate().alpha(0f).setDuration(150).start()
                     }
                     true
                 }
@@ -127,25 +161,24 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun trashCurrentImage() {
-        if (currentIndex >= imageUris.size) return
-        val uri = imageUris[currentIndex]
+    private fun sendBatchToTrash() {
+        if (pendingTrashUris.isEmpty()) return
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val pendingIntent = MediaStore.createTrashRequest(contentResolver, listOf(uri), true)
+            val pendingIntent = MediaStore.createTrashRequest(contentResolver, pendingTrashUris, true)
             startIntentSenderForResult(pendingIntent.intentSender, TRASH_REQ, null, 0, 0, 0)
         } else {
             Toast.makeText(this, "Native Recycle Bin requires Android 11+", Toast.LENGTH_SHORT).show()
-            photoView.animate().translationX(0f).rotation(0f).setDuration(150).start()
         }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         if (requestCode == TRASH_REQ) {
             if (resultCode == RESULT_OK) {
-                currentIndex++
+                Toast.makeText(this, "Moved ${pendingTrashUris.size} photo(s) to Trash", Toast.LENGTH_SHORT).show()
+                pendingTrashUris.clear()
+                updateTrashButton()
             }
-            showCurrentImage()
         }
     }
 }
