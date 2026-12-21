@@ -4,6 +4,8 @@
 
     <application
         android:allowBackup="false"
+        android:icon="@drawable/ic_launcher_custom"
+        android:roundIcon="@drawable/ic_launcher_custom"
         android:label="SwipeTrash"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity
