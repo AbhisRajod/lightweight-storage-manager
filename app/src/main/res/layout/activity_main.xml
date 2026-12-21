@@ -11,6 +11,47 @@
         android:scaleType="fitCenter" />
 
     <TextView
+        android:id="@+id/deleteLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="32dp"
+        android:alpha="0"
+        android:background="#CCFF3B30"
+        android:padding="12dp"
+        android:rotation="-15"
+        android:text="DELETE"
+        android:textColor="#FFFFFF"
+        android:textSize="28sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/keepLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_margin="32dp"
+        android:alpha="0"
+        android:background="#CC34C759"
+        android:padding="12dp"
+        android:rotation="15"
+        android:text="KEEP"
+        android:textColor="#FFFFFF"
+        android:textSize="28sp"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/trashAllBtn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="32dp"
+        android:backgroundTint="#FF3B30"
+        android:text="Move 0 to Trash"
+        android:textColor="#FFFFFF"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/emptyText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
